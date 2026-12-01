@@ -353,6 +353,10 @@ int dm_get_device(struct dm_target *ti, const char *path, blk_mode_t mode,
 
 	BUG_ON(!t);
 
+	/* t->bdevs doesn't change after the table is complete */
+	if (WARN_ON_ONCE(t->devices_frozen))
+		return -EINVAL;
+
 	r = dm_devt_from_path(path, &dev);
 	if (r)
 		return r;
@@ -1514,6 +1518,8 @@ static int dm_table_build_bdevs(struct dm_table *t)
 int dm_table_complete(struct dm_table *t)
 {
 	int r;
+
+	t->devices_frozen = true;
 
 	r = dm_table_build_bdevs(t);
 	if (r) {
